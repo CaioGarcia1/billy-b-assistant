@@ -48,6 +48,14 @@ Não use o botão de atualização da Web UI: ele instala releases em `state/sof
 
 Para trazer novidades do projeto original, no notebook: `git fetch upstream && git merge upstream/main && git push`.
 
+### Testar o áudio e calibrar o microfone
+
+```bash
+ssh caio@billy.local 'bash ~/billy-b-assistant/scripts/test-audio.sh'
+```
+
+O "pico" da sua fala precisa ficar bem acima do `SILENCE_THRESHOLD` (2000), idealmente 3x, com a amostra máxima longe de 32767. Se estiver baixo, o Billy acorda mas ignora o que você diz: aumente o ganho em *Settings > Audio* (gravado em `MIC_GAIN`). Com o Fifine usado nos testes, 448 de 496 funcionou. Recalibre ao trocar de microfone.
+
 ### O que muda em relação às instruções abaixo
 
 - **Áudio:** saída no P2 (`bcm2835 Headphones`) e o primeiro microfone USB, configurados em `/etc/asound.conf`. Para trocar o alto-falante, ajuste em *Settings > Audio* na Web UI.
