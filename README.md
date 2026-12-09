@@ -53,6 +53,7 @@ Para trazer novidades do projeto original, no notebook: `git fetch upstream && g
 - **Áudio:** saída no P2 (`bcm2835 Headphones`) e o primeiro microfone USB, configurados em `/etc/asound.conf`. Para trocar o alto-falante, ajuste em *Settings > Audio* na Web UI.
 - **Pinos:** `BILLY_PINS=new`. Os GPIOs dos motores são os mesmos do [BUILDME](./docs/BUILDME.md) (17, 22, 27; botão no 24). Não é preciso mexer no `config.txt`.
 - **LED de status:** desligado. No Pi 4 o modo `auto` usa PWM no GPIO 18, que exige root (o serviço roda como `caio`) e conflita com o áudio do P2. Antes de ligar, avaliar `STATUS_LED_BACKEND=spi` no GPIO 10 (exige habilitar SPI; não testado).
+- **Wake word:** backend openWakeWord com o modelo `hey-billy.onnx` (com hífen; o padrão do código aponta para `hey_billy.onnx`, que não existe). Ativar em *Wake-word Settings*.
 - **Porta 80:** liberada por `AmbientCapabilities` no serviço, em vez de `setcap`.
 - **sudo:** a Web UI pode ligar, parar e reiniciar os serviços e desligar o Pi sem senha (`/etc/sudoers.d/020_billy-webui`).
 - **linger:** ativado para o estado de saúde do Billy em `/run/user/<uid>` não sumir ao sair do SSH.

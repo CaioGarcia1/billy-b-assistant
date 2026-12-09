@@ -128,6 +128,10 @@ configure_env() {
     env_default SPEAKER_PREFERENCE "bcm2835 Headphones"
     # LED desligado: no Pi 4 o modo PWM (GPIO 18) exige root e conflita com o P2.
     env_default STATUS_LED_ENABLED false
+    # Brilho 0 impede a Web UI de religar o LED ao salvar as configurações.
+    env_default STATUS_LED_BRIGHTNESS 0
+    # O padrão do código é hey_billy.onnx, mas o arquivo do repositório é hey-billy.onnx.
+    env_default WAKE_WORD_OPENWAKEWORD_MODEL_PATH hey-billy.onnx
     grep -E '^(BILLY_|SPEAKER_|MIC_|STATUS_LED_)' "$file" || true
 }
 
