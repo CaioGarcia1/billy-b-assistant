@@ -9,6 +9,57 @@ The **Billy Bass Assistant** is a Raspberry Pi–powered voice assistant embedde
 <img src="./docs/images/Web-UI-Mobile.png" alt="Billy UI Mobile" style="width: 33%;" />
 ---
 
+## Minha instalação (Pi 4)
+
+Raspberry Pi 4B 4 GB, Raspberry Pi OS Lite 64-bit (trixie, Python 3.13), Billy Modern (2 motores). Toda a instalação é feita por [`scripts/install-pi4.sh`](./scripts/install-pi4.sh).
+
+### Reinstalar do zero num cartão novo
+
+1. **Backup (se o cartão antigo ainda funciona):** exporte configurações, personas e perfis pela Web UI e guarde a chave da OpenAI. Nada disso está no git.
+2. **Gravar o cartão** com o Raspberry Pi Imager: dispositivo *Raspberry Pi 4*, sistema *Raspberry Pi OS Lite (64-bit)*, hostname `billy`, usuário `caio`, Wi-Fi e SSH com a chave pública do notebook.
+3. **Ligar o Pi** com o microfone USB plugado e o fone no P2.
+4. **Instalar**, num terminal interativo do notebook (o `sudo` pede senha):
+
+   ```bash
+   ssh-keygen -R billy.local   # o cartão novo tem outra chave de host
+   ssh -t caio@billy.local 'curl -fsSL https://raw.githubusercontent.com/CaioGarcia1/billy-b-assistant/main/scripts/install-pi4.sh -o install-pi4.sh && bash install-pi4.sh'
+   ```
+
+5. **Colocar a chave** direto no Pi (nunca no git):
+
+   ```bash
+   ssh -t caio@billy.local 'nano ~/billy-b-assistant/.env'
+   # descomente e preencha: OPENAI_API_KEY=...
+   ssh -t caio@billy.local 'sudo systemctl restart billy.service'
+   ssh -t caio@billy.local 'sudo systemctl restart billy-webconfig.service'
+   ```
+
+6. Abrir <http://billy.local>.
+
+### Atualizar
+
+Depois de dar push no fork, ou ao trocar o microfone:
+
+```bash
+ssh -t caio@billy.local 'SKIP_UPGRADE=1 bash ~/billy-b-assistant/scripts/install-pi4.sh'
+```
+
+Não use o botão de atualização da Web UI: ele instala releases em `state/software/`, e o Pi passa a rodar um código diferente do clone do fork.
+
+Para trazer novidades do projeto original, no notebook: `git fetch upstream && git merge upstream/main && git push`.
+
+### O que muda em relação às instruções abaixo
+
+- **Áudio:** saída no P2 (`bcm2835 Headphones`) e o primeiro microfone USB, configurados em `/etc/asound.conf`. Para trocar o alto-falante, ajuste em *Settings > Audio* na Web UI.
+- **Pinos:** `BILLY_PINS=new`. Os GPIOs dos motores são os mesmos do [BUILDME](./docs/BUILDME.md) (17, 22, 27; botão no 24). Não é preciso mexer no `config.txt`.
+- **LED de status:** desligado. No Pi 4 o modo `auto` usa PWM no GPIO 18, que exige root (o serviço roda como `caio`) e conflita com o áudio do P2. Antes de ligar, avaliar `STATUS_LED_BACKEND=spi` no GPIO 10 (exige habilitar SPI; não testado).
+- **Porta 80:** liberada por `AmbientCapabilities` no serviço, em vez de `setcap`.
+- **sudo:** a Web UI pode ligar, parar e reiniciar os serviços e desligar o Pi sem senha (`/etc/sudoers.d/020_billy-webui`).
+- **linger:** ativado para o estado de saúde do Billy em `/run/user/<uid>` não sumir ao sair do SSH.
+- **Hotspot de Wi-Fi:** os serviços de `setup/system/install.sh` não são instalados.
+
+---
+
 ## Features
 
 - Realtime conversations using OpenAI Realtime API
