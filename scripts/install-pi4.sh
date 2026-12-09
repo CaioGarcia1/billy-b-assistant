@@ -92,14 +92,23 @@ install_python() {
     step "4/7 venv e dependências Python"
     [[ -x "$APP_DIR/venv/bin/python" ]] || python3 -m venv "$APP_DIR/venv"
     local pip=("$APP_DIR/venv/bin/python" -m pip)
+    local oww reqs="requirements.txt"
+    oww="$("${pip[@]}" show openwakeword 2>/dev/null | awk '/^Version:/{print $2}' || true)"
+    # Com a 0.6.0 já instalada, tira o openwakeword da lista: senão o pip a
+    # rebaixa para 0.4.0 (a 0.6.0 pede tflite-runtime, que não há no 3.13).
+    if [[ "$oww" == 0.6.0 ]]; then
+        reqs="$(mktemp)"
+        sed -e '/^openwakeword/d' -e "s|^-c |-c $APP_DIR/|" "$APP_DIR/requirements.txt" >"$reqs"
+    fi
     # requirements.txt usa caminhos relativos, então roda de dentro do projeto.
-    (cd "$APP_DIR" && "${pip[@]}" install -r requirements.txt)
+    (cd "$APP_DIR" && "${pip[@]}" install -r "$reqs")
+    [[ "$reqs" == requirements.txt ]] || rm -f "$reqs"
     # No Python 3.13 o pip pode escolher o openwakeword 0.4.x (README, seção G).
-    local oww
-    oww="$("${pip[@]}" show openwakeword 2>/dev/null | awk '/^Version:/{print $2}')"
+    oww="$("${pip[@]}" show openwakeword 2>/dev/null | awk '/^Version:/{print $2}' || true)"
     if [[ "$oww" == 0.4.* ]]; then
         "${pip[@]}" uninstall -y openwakeword
-        "${pip[@]}" install --upgrade onnxruntime requests scikit-learn scipy tqdm ai-edge-litert
+        "${pip[@]}" install -c "$APP_DIR/dependencies/legacy-constraints.txt" \
+            --upgrade onnxruntime requests scikit-learn scipy tqdm ai-edge-litert
         "${pip[@]}" install --no-deps --upgrade openwakeword==0.6.0
     fi
 }
@@ -154,6 +163,10 @@ install_services() {
     sudo visudo -cf "$tmp"
     sudo install -m 440 -o root -g root "$tmp" /etc/sudoers.d/020_billy-webui
     rm -f "$tmp"
+
+    # O Billy grava o estado de saúde em /run/user/<uid>, que o systemd apaga
+    # quando a última sessão SSH termina. "linger" mantém a pasta existindo.
+    sudo loginctl enable-linger "$USER"
 
     sudo systemctl daemon-reload
     sudo systemctl enable billy.service billy-webconfig.service
